@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
@@ -64,6 +65,7 @@ class TicketCreateView(LoginRequiredMixin, CreateView):
             action="Tạo ticket mới",
             new_value=f"Tiêu đề: {self.object.title}",
         )
+        messages.success(self.request, f"Đã tạo ticket #{self.object.pk} thành công.")
         return response
 
 
@@ -101,6 +103,7 @@ class TicketUpdateView(LoginRequiredMixin, TicketQuerysetMixin, UpdateView):
                 old_value=old_status,
                 new_value=self.object.status,
             )
+        messages.success(self.request, f"Đã cập nhật ticket #{self.object.pk}.")
         return response
 
 
@@ -141,6 +144,7 @@ class CommentCreateView(LoginRequiredMixin, View):
                 user=request.user,
                 action="Thêm bình luận" + (" (Nội bộ)" if is_internal else ""),
             )
+            messages.success(request, "Đã gửi phản hồi thành công.")
         return redirect("tickets:detail", pk=ticket.pk)
 
 

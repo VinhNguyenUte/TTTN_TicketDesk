@@ -1,11 +1,38 @@
 {% extends "base.html" %}
+{% block title %}Đăng nhập - TicketDesk{% endblock %}
+
 {% block content %}
-<div style="max-width: 400px; margin: 50px auto;">
-  <h2>Đăng nhập hệ thống TicketDesk</h2>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Đăng nhập</button>
-  </form>
-</div>
+  <div class="row justify-content-center mt-4">
+    <div class="col-sm-10 col-md-6 col-lg-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <h1 class="h4 text-center mb-4">Đăng nhập TicketDesk</h1>
+          <form method="post" class="login-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+            {% endif %}
+            {% for field in form %}
+              <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                  <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary w-100 mt-2">Đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.login-form input').forEach(el => {
+    if (el.type !== 'hidden') el.classList.add('form-control');
+  });
+</script>
 {% endblock %}
