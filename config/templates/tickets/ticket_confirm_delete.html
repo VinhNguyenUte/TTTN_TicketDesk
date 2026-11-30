@@ -1,10 +1,20 @@
 {% extends "base.html" %}
+{% block title %}Xác nhận xoá Ticket #{{ object.pk }} - TicketDesk{% endblock %}
+
 {% block content %}
-  <h1>Xác nhận xoá Ticket</h1>
-  <p>Bạn có chắc chắn muốn xoá ticket "{{ object.title }}" không?</p>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit">Xác nhận xoá</button>
-    <a href="{% url 'tickets:detail' object.pk %}">Hủy</a>
-  </form>
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <h1 class="h4 text-danger mb-3">Xác nhận xoá Ticket</h1>
+          <p class="mb-4">Bạn có chắc chắn muốn xoá ticket <strong>"{{ object.title }}"</strong> không? Hành động này không thể hoàn tác.</p>
+          <form method="post" class="d-flex gap-2">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Xác nhận xoá</button>
+            <a href="{% url 'tickets:detail' object.pk %}" class="btn btn-outline-secondary">Hủy</a>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}
