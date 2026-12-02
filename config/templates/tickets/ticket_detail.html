@@ -1,126 +1,201 @@
 {% extends "base.html" %}
-{% block title %}Ticket #{{ ticket.pk }} - {{ ticket.title }}{% endblock %}
+{% block title %}TD-{{ ticket.pk }} &middot; {{ ticket.title }}{% endblock %}
 
 {% block content %}
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-      <a href="{% url 'tickets:list' %}" style="text-decoration: none; color: #64748b; font-size: 0.9rem;">&larr; Quay lại danh sách</a>
-      <h1 style="margin: 8px 0;">#{{ ticket.pk }} - {{ ticket.title }}</h1>
+      <div class="small text-muted">Danh sách ticket / TD-{{ ticket.pk }}</div>
+      <h1 class="h3 fw-bold mt-1 mb-1">TD-{{ ticket.pk }} &middot; {{ ticket.title }}</h1>
+      <div class="small text-muted">
+        Tạo lúc {{ ticket.created_at|date:"H:i, d/m/Y" }} &middot;
+        Cập nhật gần nhất {{ ticket.updated_at|date:"H:i" }} &middot;
+        <span class="fw-semibold text-dark">{{ ticket.get_status_display }}</span>
+      </div>
     </div>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'tickets:list' %}" class="btn btn-outline-secondary btn-sm">&larr; Về danh sách</a>
       {% if ticket.status == 'new' and request.user == ticket.customer or request.user.role != 'customer' %}
-        <a href="{% url 'tickets:update' ticket.pk %}" style="background: #e2e8f0; color: #1e293b; padding: 6px 12px; border-radius: 4px; text-decoration: none; margin-right: 8px;">Chỉnh sửa</a>
-        <a href="{% url 'tickets:delete' ticket.pk %}" style="background: #fee2e2; color: #dc2626; padding: 6px 12px; border-radius: 4px; text-decoration: none;">Xoá</a>
+        <a href="{% url 'tickets:delete' ticket.pk %}" class="btn btn-outline-danger btn-sm">Xoá</a>
       {% endif %}
     </div>
   </div>
 
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
-    <!-- Cột trái: Chi tiết & Bình luận -->
-    <div>
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
-        <h3 style="margin-top: 0; color: #334155;">Mô tả yêu cầu</h3>
-        <p style="white-space: pre-wrap; line-height: 1.6;">{{ ticket.description }}</p>
+  <div class="row g-4">
+    <!-- Cột trái: Mô tả, Trao đổi, Lịch sử xử lý -->
+    <div class="col-lg-8">
+      <article class="card shadow-sm border mb-4">
+        <div class="card-body">
+          <h2 class="h6 fw-bold mb-3">Mô tả yêu cầu</h2>
+          <p class="card-text mb-0" style="white-space: pre-wrap;">{{ ticket.description }}</p>
 
-        {% if attachments %}
-          <h4 style="margin-bottom: 8px;">Tệp đính kèm:</h4>
-          <ul style="padding-left: 20px;">
-            {% for att in attachments %}
-              <li>
-                <a href="{{ att.file.url }}" target="_blank" style="color: #2563eb;">{{ att.file_name }}</a>
-                <span style="color: #64748b; font-size: 0.8rem;">({{ att.file_size }} bytes)</span>
-              </li>
-            {% endfor %}
-          </ul>
-        {% endif %}
-      </div>
-
-      <!-- Bình luận & Trao đổi -->
-      <h3>Bình luận & Phản hồi ({{ comments|length }})</h3>
-      <div style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
-        {% for comment in comments %}
-          <div style="border: 1px solid {% if comment.is_internal %}#fde68a; background: #fefce8;{% else %}#e2e8f0; background: #fff;{% endif %} border-radius: 8px; padding: 12px;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">
-              <span>
-                <strong>{{ comment.user.username }}</strong> ({{ comment.user.get_role_display }})
-                {% if comment.is_internal %}
-                  <span style="background: #f59e0b; color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-left: 6px;">Nội bộ</span>
-                {% endif %}
-              </span>
-              <span>{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+          {% if attachments %}
+            <hr>
+            <div class="d-flex flex-column gap-2">
+              {% for att in attachments %}
+                <div class="d-flex justify-content-between align-items-center border rounded px-3 py-2 bg-light small">
+                  <span>{{ att.file_name }} &middot; {{ att.file_size }} bytes &middot; {{ att.uploaded_by.username }}</span>
+                  <a href="{{ att.file.url }}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">Tải xuống</a>
+                </div>
+              {% endfor %}
             </div>
-            <p style="margin: 0; white-space: pre-wrap; line-height: 1.5;">{{ comment.content }}</p>
+          {% endif %}
+        </div>
+      </article>
 
-            {% for att in comment.attachments.all %}
-              <div style="margin-top: 8px; font-size: 0.85rem;">
-                📎 Đính kèm: <a href="{{ att.file.url }}" target="_blank" style="color: #2563eb;">{{ att.file_name }}</a>
+      <!-- Trao đổi và tệp đính kèm -->
+      <section class="card shadow-sm border mb-4">
+        <div class="card-body">
+          <h2 class="h6 fw-bold mb-1">Trao đổi và tệp đính kèm</h2>
+          <p class="text-muted small mb-3">{{ comments|length }} bình luận &middot; Hiển thị cho người yêu cầu và đội hỗ trợ có quyền truy cập.</p>
+
+          <div class="d-flex flex-column gap-3 mb-4">
+            {% for comment in comments %}
+              <div class="rounded-3 p-3 {% if comment.is_internal %}comment-internal{% else %}comment-normal{% endif %}">
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                  <span>
+                    <strong class="text-dark">{{ comment.user.username }}</strong> - {{ comment.user.get_role_display }}
+                    {% if comment.is_internal %}
+                      <span class="badge bg-warning text-dark ms-1">Nội bộ</span>
+                    {% endif %}
+                  </span>
+                  <span>{{ comment.created_at|date:"d/m/Y, H:i" }}</span>
+                </div>
+                <p class="mb-0 small" style="white-space: pre-wrap;">{{ comment.content }}</p>
+
+                {% for att in comment.attachments.all %}
+                  <div class="mt-2 small">
+                    📎 Đính kèm: <a href="{{ att.file.url }}" target="_blank" rel="noopener">{{ att.file_name }}</a>
+                  </div>
+                {% endfor %}
               </div>
+            {% empty %}
+              <p class="text-muted fst-italic small">Chưa có bình luận nào.</p>
             {% endfor %}
           </div>
-        {% empty %}
-          <p style="color: #64748b; font-style: italic;">Chưa có bình luận nào.</p>
-        {% endfor %}
+
+          <form action="{% url 'tickets:comment' ticket.pk %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label for="comment-content" class="form-label fw-semibold small">Thêm bình luận</label>
+            <textarea id="comment-content" name="content" rows="3" class="form-control mb-3" placeholder="Nhập nội dung trao đổi..." required></textarea>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div class="d-flex flex-wrap align-items-center gap-3">
+                <input id="commentAttachment" type="file" name="attachment" class="form-control form-control-sm" style="max-width: 240px;">
+                {% if request.user.role != 'customer' %}
+                  <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="is_internal" id="isInternalCheck">
+                    <label class="form-check-label small text-warning-emphasis" for="isInternalCheck">
+                      Ghi chú nội bộ
+                    </label>
+                  </div>
+                {% endif %}
+              </div>
+              <button type="submit" class="btn btn-dark btn-sm">Gửi bình luận</button>
+            </div>
+            <div class="text-muted mt-2" style="font-size: 0.75rem;">PDF, PNG, JPG, DOCX &middot; Tối đa 10 MB / tệp</div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Lịch sử xử lý -->
+      <section class="card shadow-sm border">
+        <div class="card-body">
+          <h2 class="h6 fw-bold mb-1">Lịch sử xử lý</h2>
+          <p class="text-muted small mb-3">Ghi lại ai thực hiện, nội dung thay đổi và thời điểm. Không cho phép chỉnh sửa lịch sử.</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Thời điểm</th>
+                  <th>Người thực hiện</th>
+                  <th>Hoạt động</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for h in histories %}
+                  <tr>
+                    <td class="text-nowrap fw-semibold">{{ h.created_at|date:"d/m/Y, H:i" }}</td>
+                    <td>{{ h.user.username|default:"Hệ thống" }}</td>
+                    <td>
+                      {{ h.action }}
+                      {% if h.old_value or h.new_value %}
+                        <span class="text-muted">({{ h.old_value|default:"" }}{% if h.old_value and h.new_value %} &rarr; {% endif %}{{ h.new_value|default:"" }})</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="3" class="text-center text-muted py-3">Chưa có lịch sử.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Cột phải: Thông tin ticket, Xử lý ticket (HTMX), Mốc SLA -->
+    <aside class="col-lg-4">
+      <div class="card shadow-sm border mb-4">
+        <div class="card-body small">
+          <h3 class="h6 fw-bold mb-3">Thông tin ticket</h3>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Người yêu cầu</span>
+            <strong>{{ ticket.customer.get_full_name|default:ticket.customer.username }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Email</span>
+            <strong>{{ ticket.customer.email|default:"-" }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Ưu tiên</span>
+            <strong>{{ ticket.priority.name }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-0">
+            <span class="text-muted">Danh mục</span>
+            <strong>{{ ticket.category.name }}</strong>
+          </div>
+        </div>
       </div>
 
-      <!-- Form gửi phản hồi -->
-      <div style="background: #f1f5f9; border-radius: 8px; padding: 16px;">
-        <h4 style="margin-top: 0;">Gửi phản hồi mới</h4>
-        <form action="{% url 'tickets:comment' ticket.pk %}" method="post" enctype="multipart/form-data">
-          {% csrf_token %}
-          <textarea name="content" rows="4" style="width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;" placeholder="Nhập nội dung phản hồi..." required></textarea>
-          
-          <div style="margin: 12px 0; display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <label style="font-size: 0.9rem;">Đính kèm tệp: </label>
-              <input type="file" name="attachment">
-            </div>
-            {% if request.user.role != 'customer' %}
-              <label style="font-size: 0.9rem; cursor: pointer; color: #b45309;">
-                <input type="checkbox" name="is_internal"> Ghi chú nội bộ (chỉ Agent/Manager thấy)
-              </label>
+      <!-- Xử lý ticket bằng HTMX -->
+      {% include "tickets/_detail_workflow.html" %}
+
+      <!-- Mốc SLA -->
+      <div class="card shadow-sm border mb-4">
+        <div class="card-body small">
+          <h3 class="h6 fw-bold mb-2">Mốc SLA</h3>
+          <div class="text-muted mb-2">Thời điểm đánh giá: {{ now|date:"H:i, d/m/Y" }}</div>
+          <div class="p-2 rounded border bg-light mb-2">
+            {% if not ticket.due_date %}
+              <strong>Chưa cấu hình hạn SLA</strong>
+            {% elif ticket.status == 'resolved' or ticket.status == 'closed' %}
+              <strong class="text-success">Đã hoàn thành</strong>
+              <div class="text-muted">Giải quyết: {{ ticket.resolved_at|date:"H:i, d/m/Y" }}</div>
+            {% elif ticket.due_date < now %}
+              <strong class="text-danger">! Quá hạn SLA</strong>
+              <div class="text-muted">Hạn xử lý: {{ ticket.due_date|date:"H:i, d/m/Y" }}</div>
+            {% elif ticket.due_date <= warning_threshold %}
+              <strong class="text-warning-emphasis">&triangle; Nguy cơ quá hạn</strong>
+              <div class="text-muted">Hạn xử lý: {{ ticket.due_date|date:"H:i, d/m/Y" }}</div>
+            {% else %}
+              <strong class="text-dark">Trong hạn SLA</strong>
+              <div class="text-muted">Hạn xử lý: {{ ticket.due_date|date:"H:i, d/m/Y" }}</div>
             {% endif %}
           </div>
-
-          <button type="submit" style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Gửi phản hồi</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Cột phải: Thông tin tóm tắt & Lịch sử -->
-    <div>
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
-        <h3 style="margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Thông tin Ticket</h3>
-        <p><strong>Trạng thái:</strong> 
-          <span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px;">{{ ticket.get_status_display }}</span>
-        </p>
-        <p><strong>Độ ưu tiên:</strong> 
-          <span style="background: {{ ticket.priority.color|default:'#e2e8f0' }}; color: #fff; padding: 2px 8px; border-radius: 12px;">{{ ticket.priority.name }}</span>
-        </p>
-        <p><strong>Danh mục:</strong> {{ ticket.category.name }}</p>
-        <p><strong>Khách hàng:</strong> {{ ticket.customer.username }} ({{ ticket.customer.email }})</p>
-        <p><strong>Người phụ trách:</strong> {{ ticket.assigned_to.username|default:"Chưa phân công" }}</p>
-        <p><strong>Hạn SLA:</strong> {{ ticket.due_date|date:"d/m/Y H:i"|default:"Không có" }}</p>
-        {% if ticket.resolved_at %}
-          <p><strong>Ngày giải quyết:</strong> {{ ticket.resolved_at|date:"d/m/Y H:i" }}</p>
-        {% endif %}
-        <p><strong>Ngày tạo:</strong> {{ ticket.created_at|date:"d/m/Y H:i" }}</p>
-        <p><strong>Cập nhật:</strong> {{ ticket.updated_at|date:"d/m/Y H:i" }}</p>
+          <div class="text-muted" style="font-size: 0.75rem;">
+            Nguy cơ: còn &le; 1 giờ trước hạn xử lý. Quá hạn: đã vượt thời hạn nhưng chưa hoàn tất.
+          </div>
+        </div>
       </div>
 
-      <!-- Lịch sử Ticket -->
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-        <h4 style="margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Lịch sử hoạt động</h4>
-        <ul style="padding-left: 18px; margin: 0; font-size: 0.85rem; color: #475569;">
-          {% for h in histories %}
-            <li style="margin-bottom: 8px;">
-              <strong>{{ h.action }}</strong> bởi {{ h.user.username|default:"Hệ thống" }}
-              <div style="color: #94a3b8; font-size: 0.75rem;">{{ h.created_at|date:"d/m/Y H:i:s" }}</div>
-            </li>
-          {% empty %}
-            <li>Chưa có lịch sử.</li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
+      <!-- <div class="card bg-light border">
+        <div class="card-body small text-muted">
+          <strong class="text-dark d-block mb-1">US10 &middot; Email tự động</strong>
+          Phân công / chuyển: gửi người được giao và người yêu cầu. Bình luận / đổi trạng thái: gửi người yêu cầu và người phụ trách.
+        </div>
+      </div> -->
+    </aside>
   </div>
 {% endblock %}

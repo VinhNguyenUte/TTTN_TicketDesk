@@ -47,7 +47,7 @@ def test_ticket_stats_view(client):
     client.force_login(user)
     response = client.get("/tickets/stats/")
     assert response.status_code == 200
-    assert "Báo cáo & Thống kê" in response.content.decode("utf-8")
+    assert "Bảng điều hành quản lý" in response.content.decode("utf-8")
     assert "status_stats" in response.context
     assert "agent_stats" in response.context
 
@@ -118,9 +118,10 @@ def test_ticket_list_prevents_n_plus_one(client, django_assert_num_queries):
             priority=prio,
         )
 
-    # Nhờ select_related(), số query lấy danh sách 15 ticket là hằng số (4 query):
-    # 1. Session lookup, 2. Auth user lookup, 3. Paginator COUNT, 4. Single JOIN query for all 15 tickets
-    with django_assert_num_queries(4):
+    # Nhờ select_related(), số query lấy danh sách 15 ticket là hằng số O(1) (7 query):
+    # 1. Session, 2. Auth user, 3. Paginator COUNT, 4. Single JOIN query cho 15 tickets,
+    # 5-7. Dropdown bộ lọc (Category, Priority, Agent). Không tăng theo số lượng ticket.
+    with django_assert_num_queries(7):
         response = client.get("/tickets/")
         assert response.status_code == 200
         assert len(response.context["ticket_list"]) == 15
