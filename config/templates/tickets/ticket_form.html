@@ -1,26 +1,35 @@
 {% extends "base.html" %}
-{% block title %}{% if object %}Chỉnh sửa Ticket #{{ object.pk }}{% else %}Tạo Ticket mới{% endif %} - TicketDesk{% endblock %}
+{% block title %}{% if object %}Chỉnh sửa Ticket #{{ object.pk }}{% else %}Tạo ticket hỗ trợ{% endif %} - TicketDesk{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-lg-7">
-      <a href="{% if object %}{% url 'tickets:detail' object.pk %}{% else %}{% url 'tickets:list' %}{% endif %}" class="text-decoration-none text-muted small">&larr; Quay lại</a>
-      <h1 class="h3 mt-2 mb-4">{% if object %}Chỉnh sửa Ticket #{{ object.pk }}{% else %}Tạo Ticket mới{% endif %}</h1>
+  <div class="mb-3">
+    <div class="small text-muted">Danh sách ticket / {% if object %}Chỉnh sửa TD-{{ object.pk }}{% else %}Tạo mới{% endif %}</div>
+    <h1 class="h3 fw-bold mt-1 mb-1">{% if object %}Chỉnh sửa Ticket TD-{{ object.pk }}{% else %}Tạo ticket hỗ trợ{% endif %}</h1>
+    <p class="text-muted small mb-0">Mô tả rõ vấn đề để đội ngũ hỗ trợ có thể tiếp nhận và xử lý nhanh chóng.</p>
+  </div>
 
-      <div class="card shadow-sm border-0">
+  <div class="row g-4 align-items-start">
+    <!-- Cột trái: Form Nội dung yêu cầu -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm border">
         <div class="card-body p-4">
-          <form method="post" novalidate class="ticket-form">
+          <h2 class="h5 fw-bold mb-1">Nội dung yêu cầu</h2>
+          <p class="text-muted small mb-3">Các trường có dấu * là bắt buộc.</p>
+
+          <form method="post" enctype="multipart/form-data" novalidate class="ticket-form">
             {% csrf_token %}
             {% if form.non_field_errors %}
-              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+              <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
             {% endif %}
 
             {% for field in form %}
               <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">
+                  {{ field.label }}{% if field.field.required %} *{% endif %}
+                </label>
                 {{ field }}
                 {% if field.help_text %}
-                  <div class="form-text">{{ field.help_text }}</div>
+                  <div class="form-text small">{{ field.help_text }}</div>
                 {% endif %}
                 {% for error in field.errors %}
                   <div class="text-danger small mt-1">{{ error }}</div>
@@ -28,25 +37,77 @@
               </div>
             {% endfor %}
 
-            <div class="d-flex gap-2 mt-4">
-              <button type="submit" class="btn btn-primary">
-                {% if object %}Lưu thay đổi{% else %}Tạo Ticket{% endif %}
-              </button>
-              <a href="{% if object %}{% url 'tickets:detail' object.pk %}{% else %}{% url 'tickets:list' %}{% endif %}" class="btn btn-outline-secondary">
-                Hủy bỏ
-              </a>
+            {% if not object %}
+              <div class="mb-3">
+                <label for="ticket-attachments" class="form-label fw-semibold small">File đính kèm</label>
+                <div class="border rounded-3 p-3 text-center bg-light" style="border-style: dashed !important;">
+                  <input id="ticket-attachments" type="file" name="attachments" multiple class="form-control form-control-sm">
+                  <div class="text-muted small mt-2">PDF, PNG, JPG, DOCX &middot; Tối đa 10 MB / tệp</div>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+              <span class="text-muted small">Kiểm tra nội dung trước khi gửi yêu cầu.</span>
+              <div class="d-flex gap-2">
+                <a href="{% if object %}{% url 'tickets:detail' object.pk %}{% else %}{% url 'tickets:list' %}{% endif %}" class="btn btn-outline-secondary">
+                  Hủy
+                </a>
+                <button type="submit" class="btn btn-dark">
+                  {% if object %}Lưu thay đổi{% else %}Gửi ticket{% endif %}
+                </button>
+              </div>
             </div>
           </form>
         </div>
       </div>
     </div>
+
+    <!-- Cột phải: Thông tin người yêu cầu & quy trình -->
+    <aside class="col-lg-4">
+      <div class="card shadow-sm border mb-3">
+        <div class="card-body">
+          <h3 class="h6 fw-bold mb-3">Người yêu cầu</h3>
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Họ và tên</span>
+            <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+          </div>
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Email</span>
+            <strong>{{ request.user.email|default:"Chưa cập nhật" }}</strong>
+          </div>
+          <p class="text-muted small mb-0 mt-2">
+            Tự động lấy từ tài khoản đang đăng nhập. Khách hàng, Nhân viên hỗ trợ và Quản lý đều có thể tạo ticket.
+          </p>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border mb-3">
+        <div class="card-body">
+          <h3 class="h6 fw-bold mb-2">Sau khi gửi ticket</h3>
+          <ol class="small text-muted ps-3 mb-0">
+            <li class="mb-1">Hệ thống cấp mã ticket và trạng thái <strong>Mới</strong>.</li>
+            <li class="mb-1">Ticket vào hàng đợi <em>Chưa phân công</em>.</li>
+            <li class="mb-1">Đội hỗ trợ tiếp nhận hoặc được phân công.</li>
+            <li>Bạn theo dõi tại <em>Ticket của tôi</em>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- <div class="card bg-light border">
+        <div class="card-body small text-muted">
+          <strong class="text-dark d-block mb-1">US10 &middot; Thông báo email khi tạo</strong>
+          Khi phân công, người được giao nhận email; khi có bình luận hoặc đổi trạng thái, người yêu cầu và người phụ trách được thông báo.
+        </div>
+      </div> -->
+    </aside>
   </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
   document.querySelectorAll('.ticket-form input, .ticket-form textarea').forEach(el => {
-    if (el.type !== 'checkbox' && el.type !== 'hidden') {
+    if (el.type !== 'checkbox' && el.type !== 'hidden' && el.type !== 'file') {
       el.classList.add('form-control');
     }
   });

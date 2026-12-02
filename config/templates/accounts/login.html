@@ -2,28 +2,95 @@
 {% block title %}Đăng nhập - TicketDesk{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center mt-4">
-    <div class="col-sm-10 col-md-6 col-lg-4">
-      <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-          <h1 class="h4 text-center mb-4">Đăng nhập TicketDesk</h1>
-          <form method="post" class="login-form">
-            {% csrf_token %}
-            {% if form.non_field_errors %}
-              <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
-            {% endif %}
-            {% for field in form %}
-              <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-                {{ field }}
-                {% for error in field.errors %}
-                  <div class="text-danger small mt-1">{{ error }}</div>
+  <div class="py-3">
+    <div class="mb-4">
+      <div class="text-uppercase text-muted fw-semibold small">TRUY CẬP HỆ THỐNG</div>
+      <h1 class="h2 fw-bold mt-1">Một nơi cho mọi yêu cầu hỗ trợ.</h1>
+      <p class="text-muted mb-0">Gửi yêu cầu, theo dõi tiến độ và phối hợp xử lý trong tổ chức.</p>
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <!-- Cột trái: Form Đăng nhập / Đăng ký -->
+      <div class="col-lg-5">
+        <div class="card shadow-sm border">
+          <div class="card-body p-4">
+            <!-- Form Đăng nhập -->
+            <div id="login-box">
+              <h2 class="h4 fw-bold mb-3">Đăng nhập</h2>
+              <form method="post" class="login-form">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                  <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+                {% endif %}
+                {% for field in form %}
+                  <div class="mb-3">
+                    <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                      <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                  </div>
                 {% endfor %}
+                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <label class="form-check-label text-muted" for="rememberMe">Ghi nhớ đăng nhập</label>
+                  </div>
+                  <span class="text-muted">Liên hệ Admin nếu quên mật khẩu</span>
+                </div>
+                <button type="submit" class="btn btn-dark w-100">Đăng nhập</button>
+              </form>
+              <div class="mt-3 pt-3 border-top small">
+                Chưa có tài khoản?
+                <a href="#" id="show-register-btn" class="fw-semibold text-decoration-none">Đăng ký tài khoản &rarr;</a>
               </div>
-            {% endfor %}
-            <button type="submit" class="btn btn-primary w-100 mt-2">Đăng nhập</button>
-          </form>
+            </div>
+
+            <!-- Form Đăng ký nhanh qua API fetch() -->
+            <div id="register-box" class="d-none">
+              <h2 class="h4 fw-bold mb-3">Đăng ký tài khoản</h2>
+              <div id="register-alert" class="alert d-none small"></div>
+              <form id="register-form">
+                <div class="mb-2">
+                  <label class="form-label fw-semibold small" for="reg-username">Tên đăng nhập *</label>
+                  <input type="text" id="reg-username" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label fw-semibold small" for="reg-email">Email công ty</label>
+                  <input type="email" id="reg-email" class="form-control">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label fw-semibold small" for="reg-password">Mật khẩu *</label>
+                  <input type="password" id="reg-password" class="form-control" minlength="6" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small" for="reg-password-confirm">Xác nhận mật khẩu *</label>
+                  <input type="password" id="reg-password-confirm" class="form-control" minlength="6" required>
+                </div>
+                <button type="submit" class="btn btn-dark w-100">Tạo tài khoản</button>
+              </form>
+              <div class="mt-3 pt-3 border-top small">
+                <a href="#" id="show-login-btn" class="fw-semibold text-decoration-none">&larr; Quay lại đăng nhập</a>
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Cột phải: Thông tin hướng dẫn -->
+      <div class="col-lg-7">
+        <h2 class="h5 fw-bold">Lần đầu sử dụng TicketDesk?</h2>
+        <p class="text-muted small">Chọn "Đăng ký tài khoản" để chuyển biểu mẫu ngay tại khu vực đăng nhập, không mở màn hình riêng.</p>
+        <div class="border rounded-3 p-3 bg-white mb-3" style="border-style: dashed !important;">
+          <div class="fw-semibold small mb-1">Đăng ký tại cùng màn hình</div>
+          <div class="text-muted small">
+            Tên đăng nhập &middot; Email công ty<br>
+            Mật khẩu &middot; Xác nhận mật khẩu
+          </div>
+        </div>
+        <p class="text-muted small mb-0">
+          Tài khoản tự đăng ký có vai trò <strong>Khách hàng</strong>. Quyền Nhân viên hỗ trợ và Quản lý do Quản lý cấp.
+        </p>
       </div>
     </div>
   </div>
@@ -32,7 +99,53 @@
 {% block extra_js %}
 <script>
   document.querySelectorAll('.login-form input').forEach(el => {
-    if (el.type !== 'hidden') el.classList.add('form-control');
+    if (el.type !== 'hidden' && el.type !== 'checkbox') el.classList.add('form-control');
+  });
+
+  const loginBox = document.getElementById('login-box');
+  const registerBox = document.getElementById('register-box');
+  document.getElementById('show-register-btn').addEventListener('click', (e) => {
+    e.preventDefault();
+    loginBox.classList.add('d-none');
+    registerBox.classList.remove('d-none');
+  });
+  document.getElementById('show-login-btn').addEventListener('click', (e) => {
+    e.preventDefault();
+    registerBox.classList.add('d-none');
+    loginBox.classList.remove('d-none');
+  });
+
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('register-alert');
+    alertBox.className = 'alert d-none small';
+
+    const payload = {
+      username: document.getElementById('reg-username').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password: document.getElementById('reg-password').value,
+      password_confirm: document.getElementById('reg-password-confirm').value,
+    };
+
+    try {
+      const resp = await fetch('/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        alertBox.className = 'alert alert-danger small';
+        alertBox.textContent = Object.values(data).flat().join(' ');
+        return;
+      }
+      alertBox.className = 'alert alert-success small';
+      alertBox.textContent = 'Đăng ký thành công! Bạn có thể quay lại để đăng nhập.';
+      e.target.reset();
+    } catch (err) {
+      alertBox.className = 'alert alert-danger small';
+      alertBox.textContent = 'Không thể kết nối máy chủ.';
+    }
   });
 </script>
 {% endblock %}

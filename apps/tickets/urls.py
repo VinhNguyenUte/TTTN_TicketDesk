@@ -12,4 +12,6 @@ urlpatterns = [
     path("<int:pk>/edit/", views.TicketUpdateView.as_view(), name="update"),
     path("<int:pk>/delete/", views.TicketDeleteView.as_view(), name="delete"),
     path("<int:pk>/comment/", views.CommentCreateView.as_view(), name="comment"),
+    path("<int:pk>/status/", views.TicketStatusHTMXView.as_view(), name="htmx-status"),
+    path("<int:pk>/assign/", views.TicketAssignHTMXView.as_view(), name="htmx-assign"),
 ]

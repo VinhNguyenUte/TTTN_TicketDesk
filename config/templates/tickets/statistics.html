@@ -1,249 +1,357 @@
 {% extends "base.html" %}
-
-{% block title %}Báo cáo & Thống kê - TicketDesk{% endblock %}
+{% block title %}Bảng điều hành quản lý - TicketDesk{% endblock %}
 
 {% block content %}
-<style>
-  .stats-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 16px;
-  }
-  .stats-header h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: #0f172a;
-  }
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 28px;
-  }
-  .kpi-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px;
-    text-align: center;
-  }
-  .kpi-card .number {
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 8px 0;
-  }
-  .kpi-card .label {
-    font-size: 0.875rem;
-    color: #64748b;
-    font-weight: 500;
-  }
-  .kpi-total .number { color: #0284c7; }
-  .kpi-open .number { color: #ea580c; }
-  .kpi-resolved .number { color: #16a34a; }
-  .kpi-rate .number { color: #7c3aed; }
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <div class="small text-muted">Quản lý / Tổng quan vận hành</div>
+      <h1 class="h3 fw-bold mb-1">Bảng điều hành quản lý</h1>
+      <p class="text-muted small mb-0">Tổng hợp yêu cầu hỗ trợ, hiệu suất đội ngũ và tài khoản.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" id="refresh-stats-btn" class="btn btn-outline-dark btn-sm">
+        Làm mới số liệu (Fetch API)
+      </button>
+      {% if request.user.role == 'manager' %}
+        <a href="/api/v1/reports/tickets/export" class="btn btn-dark btn-sm">Xuất Excel</a>
+      {% endif %}
+    </div>
+  </div>
 
-  .section-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-bottom: 28px;
-  }
-  @media (max-width: 768px) {
-    .section-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stats-panel {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 20px;
-  }
-  .stats-panel h3 {
-    margin-top: 0;
-    margin-bottom: 16px;
-    font-size: 1.1rem;
-    color: #1e293b;
-    border-left: 4px solid #0284c7;
-    padding-left: 10px;
-  }
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
-  }
-  .data-table th, .data-table td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .data-table th {
-    background-color: #f8fafc;
-    font-size: 0.85rem;
-    color: #475569;
-    font-weight: 600;
-  }
-  .badge {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .badge-new { background-color: #dbeafe; color: #1d4ed8; }
-  .badge-in_progress { background-color: #fef3c7; color: #b45309; }
-  .badge-resolved { background-color: #dcfce7; color: #15803d; }
-  .badge-closed { background-color: #f1f5f9; color: #475569; }
-  .progress-bar-bg {
-    background: #e2e8f0;
-    border-radius: 4px;
-    height: 8px;
-    width: 100%;
-    margin-top: 4px;
-    overflow: hidden;
-  }
-  .progress-bar-fill {
-    height: 100%;
-    background: #0284c7;
-    border-radius: 4px;
-  }
-</style>
+  <!-- Bộ lọc khoảng thời gian -->
+  <form method="get" class="card card-body shadow-sm border mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1" for="date-from">Từ ngày</label>
+        <input id="date-from" type="date" name="date_from" value="{{ request.GET.date_from }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1" for="date-to">Đến ngày</label>
+        <input id="date-to" type="date" name="date_to" value="{{ request.GET.date_to }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-dark btn-sm w-100">Áp dụng</button>
+      </div>
+      <!-- <div class="col-md-4 text-md-end small text-muted">
+        <span id="fetch-status-text">Sẵn sàng đồng bộ qua API /api/v1/dashboard/stats</span>
+      </div> -->
+    </div>
+  </form>
 
-<div class="stats-header">
-  <div>
-    <h1>Báo cáo & Thống kê Hoạt động</h1>
-    <p style="margin: 4px 0 0 0; color: #64748b; font-size: 0.9rem;">Tổng hợp dữ liệu theo QuerySet Aggregate & Annotate</p>
+  <!-- 4 KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <div class="small text-muted">Tổng ticket trong kỳ</div>
+          <div id="kpi-total" class="h2 fw-bold my-1">{{ total_tickets }}</div>
+          <div class="small text-muted">Theo ngày tạo ticket</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <div class="small text-muted">Đã giải quyết / Đã đóng</div>
+          <div id="kpi-resolved" class="h2 fw-bold my-1 text-success">{{ resolved_tickets }}</div>
+          <div class="small text-muted">Tỷ lệ: <span id="kpi-rate">{{ resolution_rate }}</span>%</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <div class="small text-muted">Đang mở / Cần xử lý</div>
+          <div id="kpi-open" class="h2 fw-bold my-1 text-warning-emphasis">{{ open_tickets }}</div>
+          <div class="small text-muted">Chưa hoàn tất</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <div class="small text-muted">SLA xử lý cần chú ý</div>
+          <div class="h2 fw-bold my-1 text-danger">{{ sla_warning_count }} ticket</div>
+          <div class="small text-muted">Nguy cơ hoặc quá hạn</div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div>
-    <a href="{% url 'tickets:list' %}" style="padding: 8px 16px; background:#f1f5f9; color:#334155; text-decoration:none; border-radius:6px; font-weight:500;">&larr; Về danh sách</a>
-  </div>
-</div>
 
-<!-- KPI Cards -->
-<div class="kpi-grid">
-  <div class="kpi-card kpi-total">
-    <div class="label">TỔNG SỐ TICKET</div>
-    <div class="number">{{ total_tickets }}</div>
-  </div>
-  <div class="kpi-card kpi-open">
-    <div class="label">ĐANG MỞ (CHƯA ĐÓNG)</div>
-    <div class="number">{{ open_tickets }}</div>
-  </div>
-  <div class="kpi-card kpi-resolved">
-    <div class="label">ĐÃ XỬ LÝ / ĐÃ ĐÓNG</div>
-    <div class="number">{{ resolved_tickets }}</div>
-  </div>
-  <div class="kpi-card kpi-rate">
-    <div class="label">TỶ LỆ GIẢI QUYẾT</div>
-    <div class="number">{{ resolution_rate }}%</div>
-  </div>
-</div>
-
-<div class="section-grid">
-  <!-- Thống kê theo Trạng thái -->
-  <div class="stats-panel">
-    <h3>Theo trạng thái Ticket</h3>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Trạng thái</th>
-          <th style="text-align: right;">Số lượng</th>
-          <th style="width: 40%;">Tỷ lệ</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for st in status_stats %}
-        <tr>
-          <td>
-            <span class="badge badge-{{ st.value }}">{{ st.label }}</span>
-          </td>
-          <td style="text-align: right; font-weight: 600;">{{ st.count }}</td>
-          <td>
-            <div class="progress-bar-bg">
-              <div class="progress-bar-fill" style="width: {% if total_tickets > 0 %}{% widthratio st.count total_tickets 100 %}{% else %}0{% endif %}%;"></div>
+  <!-- Ticket theo trạng thái & Hiệu suất nhân viên -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <h2 class="h6 fw-bold mb-1">Ticket theo trạng thái</h2>
+          <p class="small text-muted mb-3">{{ total_tickets }} ticket &middot; Trạng thái hiện tại</p>
+          {% for st in status_stats %}
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>{{ st.label }}</span>
+                <strong>{{ st.count }}</strong>
+              </div>
+              <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-dark" role="progressbar" style="width: {% if total_tickets %}{% widthratio st.count total_tickets 100 %}{% else %}0{% endif %}%"></div>
+              </div>
             </div>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card shadow-sm border h-100">
+        <div class="card-body">
+          <h2 class="h6 fw-bold mb-1">Hiệu suất theo nhân viên</h2>
+          <p class="small text-muted mb-3">Thống kê khối lượng đang phụ trách và đã đóng theo Agent.</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Nhân viên</th>
+                  <th class="text-center">Đang phụ trách</th>
+                  <th class="text-center">Đã đóng</th>
+                  <th class="text-center">Tổng nhận</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ag in agent_stats %}
+                  <tr>
+                    <td class="fw-semibold">{{ ag.get_full_name|default:ag.username }}</td>
+                    <td class="text-center">{{ ag.open_count }}</td>
+                    <td class="text-center">{{ ag.closed_count }}</td>
+                    <td class="text-center">{{ ag.total_assigned }}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-3">Chưa có nhân viên hỗ trợ.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Thống kê theo Danh mục -->
-  <div class="stats-panel">
-    <h3>Theo danh mục sự cố</h3>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Danh mục</th>
-          <th style="text-align: right;">Số ticket</th>
-          <th style="width: 40%;">Tỷ lệ</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for cat in category_stats %}
-        <tr>
-          <td><strong>{{ cat.name }}</strong></td>
-          <td style="text-align: right; font-weight: 600;">{{ cat.ticket_count }}</td>
-          <td>
-            <div class="progress-bar-bg">
-              <div class="progress-bar-fill" style="background:#8b5cf6; width: {% if total_tickets > 0 %}{% widthratio cat.ticket_count total_tickets 100 %}{% else %}0{% endif %}%;"></div>
+  <!-- Theo dõi SLA xử lý -->
+  <div class="card shadow-sm border mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Theo dõi SLA xử lý</h2>
+          <div class="small text-muted">Hiển thị tối đa 5 ticket ưu tiên cần xử lý gấp.</div>
+        </div>
+        <a href="{% url 'tickets:list' %}" class="btn btn-outline-secondary btn-sm">Xem danh sách ticket</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Ticket / Tiêu đề</th>
+              <th>Phụ trách</th>
+              <th>Hạn xử lý</th>
+              <th>Cảnh báo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in sla_warnings %}
+              <tr>
+                <td>
+                  <a href="{% url 'tickets:detail' t.pk %}" class="fw-semibold text-decoration-none text-dark">
+                    TD-{{ t.pk }} - {{ t.title }}
+                  </a>
+                </td>
+                <td>{{ t.assigned_to.username|default:"Chưa phân công" }}</td>
+                <td>{{ t.due_date|date:"d/m, H:i" }}</td>
+                <td>
+                  {% if t.due_date < now %}
+                    <span class="badge bg-danger-subtle text-danger-emphasis">! Quá hạn</span>
+                  {% else %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis">&triangle; Nguy cơ</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-3">Không có ticket nào sắp hoặc quá hạn SLA.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tài khoản và phân quyền (Chỉ Quản lý thấy) -->
+  {% if request.user.role == 'manager' %}
+    <div class="card shadow-sm border">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-1">Tài khoản và phân quyền</h2>
+        <p class="small text-muted mb-3">Hãy có trách nhiệm của một quản lý khi chỉnh sửa phân quyền tài khoản.</p>
+
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                  <tr>
+                    <th>Họ tên / Email</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for u in users_list %}
+                    <tr id="user-row-{{ u.id }}">
+                      <td>
+                        <div class="fw-semibold">{{ u.get_full_name|default:u.username }}</div>
+                        <div class="text-muted">{{ u.email|default:u.username }}</div>
+                      </td>
+                      <td class="user-role-cell">{{ u.get_role_display }}</td>
+                      <td class="user-status-cell">
+                        {% if u.is_active %}
+                          <span class="badge bg-success-subtle text-success-emphasis">Hoạt động</span>
+                        {% else %}
+                          <span class="badge bg-danger-subtle text-danger-emphasis">Đã khóa</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <button type="button"
+                                class="btn btn-outline-dark btn-sm select-user-btn"
+                                data-user-id="{{ u.id }}"
+                                data-username="{{ u.username }}"
+                                data-role="{{ u.role }}"
+                                data-active="{{ u.is_active|yesno:'true,false' }}">
+                          Sửa / Phân quyền
+                        </button>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="3" style="text-align:center; color:#94a3b8;">Chưa có danh mục nào</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
+          </div>
 
-<!-- Thống kê theo Nhân viên xử lý (Agent) -->
-<div class="stats-panel">
-  <h3>Phân bổ & Tải công việc theo Nhân viên (Agent)</h3>
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Nhân viên hỗ trợ</th>
-        <th>Email</th>
-        <th style="text-align: center;">Đang xử lý (Mở)</th>
-        <th style="text-align: center;">Đã đóng (Closed)</th>
-        <th style="text-align: center;">Tổng số được giao</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for ag in agent_stats %}
-      <tr>
-        <td>
-          <strong>{{ ag.get_full_name|default:ag.username }}</strong>
-          <span style="font-size:0.75rem; color:#64748b; margin-left:6px;">@{{ ag.username }}</span>
-        </td>
-        <td>{{ ag.email }}</td>
-        <td style="text-align: center;">
-          <span style="padding: 2px 8px; border-radius: 4px; background: {% if ag.open_count > 0 %}#fee2e2; color:#b91c1c; font-weight:600;{% else %}#f1f5f9; color:#64748b;{% endif %}">
-            {{ ag.open_count }}
-          </span>
-        </td>
-        <td style="text-align: center;">
-          <span style="padding: 2px 8px; border-radius: 4px; background: #ecfdf5; color:#047857;">
-            {{ ag.closed_count }}
-          </span>
-        </td>
-        <td style="text-align: center; font-weight: 700;">{{ ag.total_assigned }}</td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="5" style="text-align: center; color: #94a3b8;">Chưa có nhân viên Agent nào trong hệ thống.</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+          <div class="col-lg-4">
+            <div class="border rounded-3 p-3 bg-light">
+              <h3 class="h6 fw-bold mb-3" id="edit-user-title">Chọn tài khoản để sửa</h3>
+              <div id="user-edit-alert" class="alert d-none small py-2"></div>
+              <form id="user-edit-form">
+                <input type="hidden" id="edit-user-id">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold" for="edit-username">Tài khoản</label>
+                  <input type="text" id="edit-username" class="form-control form-control-sm" disabled>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold" for="edit-role">Vai trò / Phân quyền *</label>
+                  <select id="edit-role" class="form-select form-select-sm" disabled>
+                    {% for val, label in role_choices %}
+                      <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold" for="edit-status">Trạng thái *</label>
+                  <select id="edit-status" class="form-select form-select-sm" disabled>
+                    <option value="true">Hoạt động</option>
+                    <option value="false">Đã khóa</option>
+                  </select>
+                </div>
+                <button type="submit" id="save-user-btn" class="btn btn-dark btn-sm w-100" disabled>Lưu và phân quyền</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 {% endblock %}
 
+{% block extra_js %}
+<script>
+  const csrfToken = '{{ csrf_token }}';
+
+  // 1. JavaScript cơ bản với fetch(): Làm mới số liệu thống kê Dashboard
+  const refreshBtn = document.getElementById('refresh-stats-btn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', async () => {
+      const statusText = document.getElementById('fetch-status-text');
+      statusText.textContent = 'Đang tải dữ liệu qua fetch()...';
+      try {
+        const resp = await fetch('/api/v1/dashboard/stats', {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        document.getElementById('kpi-total').textContent = data.summary.total_tickets;
+        document.getElementById('kpi-resolved').textContent = data.summary.resolved_tickets;
+        document.getElementById('kpi-open').textContent = data.summary.open_tickets;
+        document.getElementById('kpi-rate').textContent = String(data.summary.resolution_rate).replace('%', '');
+        statusText.textContent = 'Đã cập nhật qua Fetch API lúc ' + new Date().toLocaleTimeString('vi-VN');
+      } catch (err) {
+        statusText.textContent = 'Không thể gọi API (' + err.message + ')';
+      }
+    });
+  }
+
+  // 2. JavaScript cơ bản với fetch(): Phân quyền & khóa/mở tài khoản cho Manager
+  document.querySelectorAll('.select-user-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.userId;
+      document.getElementById('edit-user-id').value = uid;
+      document.getElementById('edit-username').value = btn.dataset.username;
+      document.getElementById('edit-role').value = btn.dataset.role;
+      document.getElementById('edit-status').value = btn.dataset.active;
+      document.getElementById('edit-role').disabled = false;
+      document.getElementById('edit-status').disabled = false;
+      document.getElementById('save-user-btn').disabled = false;
+      document.getElementById('edit-user-title').textContent = 'Chỉnh sửa - ' + btn.dataset.username;
+    });
+  });
+
+  const userEditForm = document.getElementById('user-edit-form');
+  if (userEditForm) {
+    userEditForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const uid = document.getElementById('edit-user-id').value;
+      const role = document.getElementById('edit-role').value;
+      const isActive = document.getElementById('edit-status').value === 'true';
+      const alertBox = document.getElementById('user-edit-alert');
+
+      try {
+        const [roleResp, statusResp] = await Promise.all([
+          fetch(`/api/v1/users/${uid}/role`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ role })
+          }),
+          fetch(`/api/v1/users/${uid}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ is_active: isActive })
+          })
+        ]);
+
+        if (!roleResp.ok || !statusResp.ok) throw new Error('Cập nhật thất bại');
+
+        const row = document.getElementById(`user-row-${uid}`);
+        const roleSelect = document.getElementById('edit-role');
+        row.querySelector('.user-role-cell').textContent = roleSelect.options[roleSelect.selectedIndex].text;
+        row.querySelector('.user-status-cell').innerHTML = isActive
+          ? '<span class="badge bg-success-subtle text-success-emphasis">Hoạt động</span>'
+          : '<span class="badge bg-danger-subtle text-danger-emphasis">Đã khóa</span>';
+
+        alertBox.className = 'alert alert-success small py-2';
+        alertBox.textContent = 'Đã lưu thay đổi thành công!';
+      } catch (err) {
+        alertBox.className = 'alert alert-danger small py-2';
+        alertBox.textContent = err.message;
+      }
+    });
+  }
+</script>
+{% endblock %}

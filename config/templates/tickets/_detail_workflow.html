@@ -1,0 +1,60 @@
+<div id="ticket-workflow-card" class="card shadow-sm border mb-4">
+  <div class="card-body">
+    <h3 class="h6 fw-bold mb-3">Xử lý ticket</h3>
+
+    {% if workflow_msg %}
+      <div class="alert alert-success py-2 px-3 small mb-3" role="alert">
+        {{ workflow_msg }}
+      </div>
+    {% endif %}
+
+    {% if request.user.role != 'customer' %}
+      <!-- Đổi trạng thái bằng HTMX không tải lại trang -->
+      <form hx-post="{% url 'tickets:htmx-status' ticket.pk %}"
+            hx-target="#ticket-workflow-card"
+            hx-swap="outerHTML"
+            class="mb-3">
+        {% csrf_token %}
+        <label class="form-label small fw-semibold" for="workflow-status">Trạng thái</label>
+        <div class="input-group input-group-sm">
+          <select id="workflow-status" name="status" class="form-select">
+            {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-dark">Lưu</button>
+        </div>
+        <div class="text-muted mt-1" style="font-size: 0.75rem;">
+          Mới &rarr; Đang xử lý &rarr; Đã giải quyết &rarr; Đã đóng
+        </div>
+      </form>
+
+      <!-- Phân công / chuyển người xử lý bằng HTMX -->
+      <form hx-post="{% url 'tickets:htmx-assign' ticket.pk %}"
+            hx-target="#ticket-workflow-card"
+            hx-swap="outerHTML">
+        {% csrf_token %}
+        <label class="form-label small fw-semibold" for="workflow-assignee">Người phụ trách</label>
+        <select id="workflow-assignee" name="assigned_to" class="form-select form-select-sm mb-2">
+          <option value="">-- Chọn nhân viên --</option>
+          {% for ag in agents %}
+            <option value="{{ ag.id }}" {% if ticket.assigned_to_id == ag.id %}selected{% endif %}>
+              {{ ag.get_full_name|default:ag.username }} ({{ ag.get_role_display }})
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-dark btn-sm w-100">
+          {% if ticket.assigned_to %}Chuyển người xử lý{% else %}Phân công{% endif %}
+        </button>
+      </form>
+    {% else %}
+      <p class="small mb-1">
+        <strong>Trạng thái hiện tại:</strong>
+        <span class="badge bg-info-subtle text-info-emphasis">{{ ticket.get_status_display }}</span>
+      </p>
+      <p class="small text-muted mb-0">
+        Người phụ trách: {{ ticket.assigned_to.username|default:"Chưa phân công" }}
+      </p>
+    {% endif %}
+  </div>
+</div>
