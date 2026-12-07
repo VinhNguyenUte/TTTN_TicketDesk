@@ -1,40 +1,50 @@
-# Dockerfile for TicketDesk Django application
-# Uses Python 3.11 slim image
-FROM python:3.11-slim
+# Stage 1: Base image
+FROM python:3.12-slim AS base
 
-# Install OS dependencies needed for psycopg2 and other packages, plus pg_isready client
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev postgresql-client && \
-    rm -rf /var/lib/apt/lists/*
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
-
-# Create a non-root user
-RUN groupadd -r appgroup && useradd -r -g appgroup appuser
-
-# Set work directory
 WORKDIR /app
 
-# Install pip requirements
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
+# Stage 2: Builder (cài đặt dependencies bằng uv)
+FROM base AS builder
 
-# Copy project files
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+# Stage 3: Runtime (image nhẹ chỉ chứa môi trường đã cài & mã nguồn)
+FROM base AS runtime
+
+# Cài postgresql-client để entrypoint.sh dùng lệnh pg_isready
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends postgresql-client && \
+    rm -rf /var/lib/apt/lists/*
+
+# Tạo user thường (non-root)
+RUN groupadd -r appgroup && useradd -r -g appgroup --create-home appuser
+
+# Chép virtualenv từ builder (đặt tại /opt/venv để không bị đè khi mount volume /app)
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Chép mã nguồn dự án
 COPY . .
 
-# Change ownership
-RUN chown -R appuser:appgroup /app
+# Thu thập static files cho production
+RUN mkdir -p /app/staticfiles /app/media && \
+    DJANGO_SECRET_KEY=build-only \
+    POSTGRES_HOST=localhost \
+    python manage.py collectstatic --noinput --settings=config.settings.prod
+
+RUN chmod +x /app/entrypoint.sh && \
+    chown -R appuser:appgroup /app
+
 USER appuser
 
-# Expose port 8000 (Django dev server) – can be overridden in production
 EXPOSE 8000
 
-RUN chmod +x /app/entrypoint.sh
-
-# Default command – runs entrypoint script
 ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
-
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
