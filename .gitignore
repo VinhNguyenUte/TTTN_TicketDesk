@@ -18,9 +18,6 @@ wheels/
 /media/
 /staticfiles/
 
-# GitHub workflows
-.github/
-
 # Test and coverage reports
 .pytest_cache/
 .ruff_cache/
