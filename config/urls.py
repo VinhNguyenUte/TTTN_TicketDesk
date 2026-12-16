@@ -10,7 +10,10 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from .health import healthz
+
 urlpatterns = [
+    path("healthz/", healthz, name="healthz"),
     path("", RedirectView.as_view(url="/tickets/", permanent=False), name="home"),
     path("admin/", admin.site.urls),
     path(
