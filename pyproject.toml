@@ -19,6 +19,7 @@ dependencies = [
     "packaging>=26.3",
     "psycopg[binary]>=3.3.6",
     "redis>=8.1.0",
+    "sentry-sdk[django]>=3.1.0",
 ]
 
 [dependency-groups]
