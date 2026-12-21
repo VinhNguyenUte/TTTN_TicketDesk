@@ -2,7 +2,7 @@
 
 ## 1. Thông tin hệ thống
 - **VPS:** Google Cloud Compute Engine (`ticketdesk-vps`, zone `asia-southeast1-a`)
-- **Public IP:** `34.142.175.75`
+- **Public IP:** `34.142.160.144`
 - **User vận hành:** `deploy` (đã tắt đăng nhập `root` và mật khẩu, dùng SSH key)
 - **Thư mục triển khai:** `/srv/ticketdesk`
 - **Nơi lưu secrets:** `/srv/ticketdesk/.env` (trên VPS) và GitHub Repository Secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`)
