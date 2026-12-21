@@ -13,6 +13,16 @@ echo "==> Restarting services..."
 docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
 echo "==> Waiting for health check..."
-sleep 5
-curl -fsS http://127.0.0.1:8000/healthz/ || { echo "Health check FAIL"; exit 1; }
-echo "==> Deploy succeeded!"
+for i in $(seq 1 15); do
+  if curl -fsS http://127.0.0.1:8000/healthz/; then
+    echo ""
+    echo "==> Deploy succeeded!"
+    exit 0
+  fi
+  echo "Health check attempt $i/15 failed, retrying in 3s..."
+  sleep 3
+done
+
+echo "Health check FAIL"
+docker compose -f docker-compose.prod.yml logs --tail 30 web
+exit 1
